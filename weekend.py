@@ -19,12 +19,9 @@ app = Flask(__name__)
 
 
 
-def generate_trip_plan(inputs, api_key=None):
-    if api_key:
-        genai.configure(api_key=api_key)
-    else:
-        genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
-    model = genai.GenerativeModel("gemma-3-27b-it")
+def generate_trip_plan(inputs):
+    genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
+    model = genai.GenerativeModel(os.environ.get("MODEL_NAME", "gemma-3-27b-it"))
 
     prompt = f"""Create a detailed stress-free trip plan considering the following inputs:
     Budget: {inputs['budget']} rupees
@@ -79,19 +76,18 @@ def index():
         }
 
         try:
-            api_key = request.form.get('api_key')
-            return render_template('result.html', inputs=json.dumps(inputs), api_key=api_key)
+            return render_template('result.html', inputs=json.dumps(inputs))
         except Exception as e:
             return render_template('error.html', error=str(e))
 
     return render_template('index.html')
 
 
-def generate_sse(inputs, api_key=None):
+def generate_sse(inputs):
     """Wraps the trip plan generator in SSE (Server-Sent Events) format.
     Reverse proxies recognize text/event-stream and do NOT buffer it."""
     try:
-        for chunk in generate_trip_plan(inputs, api_key):
+        for chunk in generate_trip_plan(inputs):
             # SSE format: each message is "data: <json>\n\n"
             yield f"data: {json.dumps({'text': chunk})}\n\n"
         yield "data: [DONE]\n\n"
@@ -103,9 +99,8 @@ def generate_sse(inputs, api_key=None):
 def stream():
     data = request.json
     inputs = data.get('inputs', {})
-    api_key = data.get('api_key')
     response = Response(
-        stream_with_context(generate_sse(inputs, api_key)),
+        stream_with_context(generate_sse(inputs)),
         mimetype='text/event-stream'
     )
     response.headers['Cache-Control'] = 'no-cache'
