@@ -252,7 +252,7 @@
 
                 try {
                     const inputsRaw = `{{ inputs | safe }}`;
-                    const apiKey = `{{ api_key }}`;
+
                     const inputs = JSON.parse(inputsRaw);
 
                     const response = await fetch('/stream', {
@@ -261,8 +261,7 @@
                             'Content-Type': 'application/json'
                         },
                         body: JSON.stringify({
-                            inputs: inputs,
-                            api_key: apiKey
+                            inputs: inputs
                         })
                     });
 
